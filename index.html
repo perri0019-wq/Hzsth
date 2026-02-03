@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>BOOM 💣</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  font-family: Arial, sans-serif;
+  font-weight: bold;
+}
+
+body {
+  margin: 0;
+  background: #f4f6ff;
+  font-size: 16px;
+}
+
+/* HEADER */
+.header {
+  display: flex;
+  align-items: center;
+  padding: 14px;
+  background: white;
+  position: relative;
+}
+
+.menu-back {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  background: #eef1ff;
+  padding: 8px 12px;
+  border-radius: 14px;
+  font-size: 14px;
+  cursor: pointer;
+  display: none;
+}
+
+.avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #ddd;
+}
+
+.balance {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  background: #eef1ff;
+  padding: 14px 18px;
+  border-radius: 22px;
+  font-size: 24px;
+}
+
+.coin-icon {
+  width: 32px;
+  height: 32px;
+  margin-right: 8px;
+}
+
+/* MENU */
+.menu {
+  padding: 24px;
+}
+
+.bomb-btn {
+  width: 100%;
+  height: 25vh;
+  background: #4c6fff;
+  color: white;
+  border: none;
+  border-radius: 22px;
+  font-size: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* GAME */
+.game {
+  display: none;
+  padding: 20px;
+}
+
+.win-info {
+  text-align: center;
+  margin-bottom: 18px;
+  font-size: 32px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+}
+
+.cell {
+  aspect-ratio: 1 / 1;
+  background: white;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cell img,
+.cell span {
+  width: 85%;
+  height: 85%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40px;
+}
+
+.controls {
+  margin-top: 18px;
+}
+
+.bet-title {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 20px;
+}
+
+.bet-row {
+  display: flex;
+  gap: 10px;
+}
+
+.bet-row input {
+  flex: 1;
+  text-align: center;
+  font-size: 20px;
+  padding: 10px;
+}
+
+.bet-row button {
+  padding: 12px 16px;
+  font-size: 18px;
+}
+
+.slider {
+  margin-top: 16px;
+  width: 50%;
+  font-size: 18px;
+}
+
+.play-btn,
+.cashout-btn {
+  margin-top: 16px;
+  width: 100%;
+  padding: 18px;
+  font-size: 22px;
+  border: none;
+  border-radius: 18px;
+}
+
+.play-btn {
+  background: #4c6fff;
+  color: white;
+}
+
+.play-btn:disabled {
+  background: #9aa8ff;
+}
+
+.cashout-btn {
+  background: #22c55e;
+  color: white;
+}
+</style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="menu-back" id="menuBack" onclick="backToMenu()">в меню 🎰</div>
+  <div class="avatar"></div>
+  <div class="balance">
+    <img src="coin.png" class="coin-icon">
+    <span id="balance">1000</span>
+  </div>
+</div>
+
+<!-- MENU -->
+<div class="menu" id="menu">
+  <button class="bomb-btn" onclick="openGame()">💣 bomb</button>
+</div>
+
+<!-- GAME -->
+<div class="game" id="game">
+
+  <div class="win-info">
+    Возможный выигрыш<br>
+    <img src="coin.png" class="coin-icon">
+    <span id="possibleWin">0</span>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="controls">
+
+    <div class="bet-title">
+      <img src="coin.png" class="coin-icon">
+      <span>Ставка</span>
+    </div>
+
+    <div class="bet-row">
+      <button onclick="halfBet()">½</button>
+      <input type="number" id="bet" value="1" min="1">
+      <button onclick="doubleBet()">2x</button>
+    </div>
+
+    <div class="slider">
+      Бомб: <span id="bombCount">3</span><br>
+      <input type="range" min="2" max="10" value="3" oninput="updateBombs(this.value)">
+    </div>
+
+    <button class="play-btn" id="playBtn" onclick="play()">Играть</button>
+    <button class="cashout-btn" id="cashoutBtn" onclick="cashOut()" style="display:none">
+      Забрать выигрыш
+    </button>
+
+  </div>
+
+</div>
+
+<script>
+let balance = 1000;
+let bombs = [];
+let opened = 0;
+let playing = false;
+let betValue = 1;
+
+const grid = document.getElementById('grid');
+
+function openGame() {
+  document.getElementById('menu').style.display = 'none';
+  document.getElementById('game').style.display = 'block';
+  document.getElementById('menuBack').style.display = 'block';
+  createGrid();
+}
+
+function backToMenu() {
+  playing = false;
+  document.getElementById('game').style.display = 'none';
+  document.getElementById('menu').style.display = 'block';
+  document.getElementById('menuBack').style.display = 'none';
+}
+
+function createGrid() {
+  grid.innerHTML = '';
+  for (let i = 0; i < 25; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+    cell.onclick = () => openCell(cell, i);
+    grid.appendChild(cell);
+  }
+}
+
+function updateBombs(v) {
+  document.getElementById('bombCount').innerText = v;
+}
+
+function halfBet() {
+  const bet = document.getElementById('bet');
+  bet.value = Math.max(1, Math.floor(bet.value / 2));
+}
+
+function doubleBet() {
+  const bet = document.getElementById('bet');
+  bet.value = Math.min(balance, bet.value * 2);
+}
+
+function play() {
+  if (playing) return;
+
+  betValue = Number(document.getElementById('bet').value);
+  if (betValue < 1 || betValue > balance) return;
+
+  balance -= betValue;
+  document.getElementById('balance').innerText = balance;
+
+  playing = true;
+  opened = 0;
+  document.getElementById('possibleWin').innerText = 0;
+  document.getElementById('playBtn').disabled = true;
+  document.getElementById('cashoutBtn').style.display = 'none';
+
+  bombs = [];
+  const bombCount = Number(document.getElementById('bombCount').innerText);
+  while (bombs.length < bombCount) {
+    const r = Math.floor(Math.random() * 25);
+    if (!bombs.includes(r)) bombs.push(r);
+  }
+
+  createGrid();
+}
+
+function openCell(cell, i) {
+  if (!playing || cell.innerHTML) return;
+
+  if (bombs.includes(i)) {
+    cell.innerHTML = '<span>💣</span>';
+    playing = false;
+    document.getElementById('playBtn').disabled = false;
+    document.getElementById('cashoutBtn').style.display = 'none';
+  } else {
+    const img = document.createElement('img');
+    img.src = 'coin.png';
+    cell.appendChild(img);
+    opened++;
+    document.getElementById('possibleWin').innerText = opened * betValue;
+    document.getElementById('cashoutBtn').style.display = 'block';
+  }
+}
+
+function cashOut() {
+  if (!playing) return;
+  balance += opened * betValue;
+  document.getElementById('balance').innerText = balance;
+  playing = false;
+  document.getElementById('playBtn').disabled = false;
+  document.getElementById('cashoutBtn').style.display = 'none';
+  createGrid();
+}
+</script>
+
+</body>
+</html>
